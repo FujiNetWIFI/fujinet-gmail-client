@@ -1,0 +1,38 @@
+; REAL=1 GRANT=...: the real inbox through the FujiNet's GMAIL adapter --
+; read only: open a message, page it, a reply form left unsent, refresh,
+; the next page
+boot
+wait "Authorizing...||Loading" 60
+shot live-progress
+wait "Loading" 120
+sleep 0.5
+shot live-loading
+wait "Inbox" 120
+wait "1-16/" 30
+settle inbox 10
+shot live-inbox
+key ENTER
+wait "Fetching message" 10
+wait "R Reply" 120
+settle reader 10
+shot live-reader
+key 8
+settle page 10
+key R
+wait "SYM+ENTER Send" 20
+settle reply 5
+key CAPS+SPACE
+sleep 1
+wait "R Reply" 20
+settle reader2 10
+key ENTER
+wait "1-16/" 30
+settle back 10
+key R
+wait "1-16/" 180
+settle refresh 10
+key 8
+wait "17-32/" 180
+settle next 10
+shot live-next
+pass

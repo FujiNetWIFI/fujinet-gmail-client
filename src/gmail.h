@@ -237,6 +237,11 @@ extern unsigned char gm_list_valid; /* a usable listing is on screen */
 #define BODY_STAGE  ((2 * LINE_CAP) / BODY_COLS + 2)
 const char   *body_row(unsigned int r);
 void          body_put_rows(unsigned int r, const char *rows, unsigned char n);
+#elif defined(GM_BODY_AT)
+/* The plain array at a fixed address outside the program image: the ZX
+   Spectrum's RAM under its program, free once the tape's loader has run. */
+#define gm_body        ((char (*)[BODY_STRIDE]) GM_BODY_AT)
+#define body_row(row)  ((const char *) gm_body[(row)])
 #else
 extern char          gm_body[BODY_ROWS][BODY_STRIDE];
 #define body_row(r)  ((const char *) gm_body[(r)])

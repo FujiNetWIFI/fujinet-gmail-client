@@ -1,0 +1,8 @@
+; CONFIG boots the tape: the splash, then the canned inbox
+boot
+wait "Inbox" 60
+wait "Alice Kim" 20
+settle inbox 10
+shot inbox
+text
+pass

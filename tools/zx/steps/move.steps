@@ -1,0 +1,28 @@
+; the selection down and up, paging both ways, and off the top of a page
+boot
+wait "Alice Kim" 60
+settle start 10
+key 6
+key 6
+key CAPS+6
+settle down 5
+attr 3 1 78
+attr 6 1 68
+row 2 "Aug 29 02:02" 5
+shot move-down
+key 8
+wait "17-32/137" 30
+settle next 10
+shot move-next
+key CAPS+5
+wait "1-16/137" 30
+settle prev 10
+key 8
+wait "17-32/137" 30
+settle next2 10
+key 7
+wait "1-16/137" 30
+settle up 10
+attr 18 1 68
+shot move-off-top
+pass

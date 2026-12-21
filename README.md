@@ -10,8 +10,9 @@ Two implementations live here:
 - `src/` — the C port. `src/` is portable across MekkoGX platforms; each target
 supplies a backend under `src/<platform>/`. **Atari 8-bit**, **Apple //e
   (enhanced)** and the **NES** (on the FujiNet NES cartridge) are done in
-  cc65, **Tandy Color Computer** in CMOC, **Coleco Adam** and the **Heathkit
-  H89** (CP/M and HDOS) in z88dk, and **MS-DOS** in Open Watcom.
+  cc65, **Tandy Color Computer** in CMOC, **Coleco Adam**, the **Heathkit
+  H89** (CP/M and HDOS) and the **ZX Spectrum** (48K and up, with the FujiNet
+  card) in z88dk, and **MS-DOS** in Open Watcom.
 
 The Apple II target is `apple2enh`. `apple2` is not a build of this: it is the
 unenhanced machine, with no MouseText and a character generator that would
@@ -313,6 +314,16 @@ sends the arrows, `9` and `3` page as `PgUp`/`PgDn` would, and the 25th line
 names the keys each screen takes. In the form, `TAB` joins `RETURN`, `DELETE`
 and `BACKSPACE` both erase, and `BLUE` sends without the `Send? (Y/N)` ask.
 
+The ZX Spectrum uses its own keys and names them in its last two rows. The
+arrows are `CAPS SHIFT` with `5`–`8`, and in the inbox and reader `5`–`8` alone
+work too. `ENTER` opens and goes back, and so do `BREAK` (`CAPS SHIFT`+`SPACE`)
+and `EDIT` (`CAPS SHIFT`+`1`). `C`, `R` and `F` work as everywhere else, and
+`Q` resets the card into CONFIG. A Kempston joystick moves and pages, and its
+fire button opens. In the form, `SYMBOL SHIFT` types the symbols printed in red
+on the keys (`SYMBOL SHIFT`+`2` is `@`), `DELETE` erases, `CAPS SHIFT`+`2` is
+caps lock, `BREAK` leaves, and `SYMBOL SHIFT`+`ENTER` sends without the ask, as
+Ctrl+Enter does in Gmail. The arrows and `DELETE` repeat when held.
+
 ---
 
 ## Building
@@ -413,6 +424,19 @@ search at the all-zero entries `appmake` leaves. The HDOS `gmail.h8d` holds
 `mekkogx/hdos-dir-fixup.py`, because `appmake` writes the file's last-sector
 count one short.
 
+The ZX Spectrum build is z88dk in the same container. Its fujinet-lib target is
+on fujinet-lib's main branch and in no release yet, so `make zx-fnlib` (on the
+host) puts a `git archive` of `FNLIB_ZX_REV` from `FNLIB_ZX` (by default
+`~/Workspace/fujinet-lib`) into `_cache/`, where the build compiles it:
+
+```sh
+make zx-fnlib
+defoogi make zxspectrum    # -> r2r/zxspectrum/gmail.tap
+```
+
+`tools/zx/budget.py` checks the memory after the link (see the ZX Spectrum
+notes below).
+
 `make apple2enh` needs `ac` and `acx` from
 [AppleCommander](https://github.com/AppleCommander/AppleCommander/releases/); it
 downloads and caches a ProDOS 2.4.3 image to build the disk from.
@@ -502,6 +526,14 @@ also what FNDISK needs. Under HDOS 2.0, `MOUNT SY1:` and `RUN SY1:GMAIL.ABS`,
 or with `gmail.h8d` in a FujiNet slot, `LOAD FN:`, `MOUNT FN0:` and
 `RUN FN0:GMAIL.ABS`. It needs a 64K H89, and fits with FN: loaded; with LP:
 loaded too it says so and goes back to the prompt.
+
+The ZX Spectrum's far end is the FujiNet card in the expansion slot.
+`gmail.tap` is a BASIC loader and the program. The card's own firmware boots
+only 16K cartridges for now, so load the tape however the Spectrum loads tapes
+(a real one, a DivMMC, ...), with the card in the slot. In
+[FujiNet Go ZX Spectrum](https://github.com/FujiNetWIFI/fujinet-go-spectrum-desktop),
+mount `gmail.tap` in CONFIG's slot 1 and boot it: the desktop loads tapes from
+there itself.
 
 Gmail needs a Google grant with the `gmail.readonly` and `gmail.send` scopes,
 authorized through the FujiNet Web UI — and it is per fujinet-pc instance, so
@@ -769,6 +801,29 @@ natively on the host with canned data, its console bytes fed through
 `tools/h89/h19model.py`, a model of the H19: seconds to see a screen, and with
 `RAW=1` the bytes themselves — which is how the reader's line scroll is seen
 to cost one line and not nineteen.
+
+`tools/zx-shot.sh` is the ZX Spectrum's. It builds the tape, runs it in FujiNet
+Go ZX Spectrum's own core (FUSE, the card's firmware and the in-process FujiNet,
+in real time) through `tools/zx/zxprobe.c` (built by `tools/zx/build.sh` from
+the desktop app's `build-tests` tree), and runs a script of steps from
+`tools/zx/steps/`. Each step boots the tape from CONFIG, presses keys, types, or
+waits for text. The probe reads the screen by matching each cell against the
+ROM font, plain and bold, taken from FUSE's `48.rom`; it also checks
+attributes, takes pictures, and times how fast a key answers. Canned runs go in
+`unshare -rn`, offline.
+
+```sh
+tools/zx-shot.sh tools/zx/steps/inbox.steps           # canned data, the inbox
+tools/zx-shot.sh tools/zx/steps/form.steps            # typing, DELETE, caps, send
+FAIL=212 tools/zx-shot.sh tools/zx/steps/fail.steps   # a send that fails
+MODEL=plus3 tools/zx-shot.sh tools/zx/steps/read.steps
+REAL=1 GRANT=~/path/to/fnconfig.ini tools/zx-shot.sh tools/zx/steps/live.steps
+```
+
+`build/zxspectrum/run/NAME/probe.txt` is the log, with PASS or FAIL last, and
+the pictures are beside it. `GRANT` works as it does for the NES. A live run
+needs the BoIP port the desktop app uses, so it cannot run while the app (or
+another probe outside a namespace) is open.
 
 `-DGM_FAKE_DATA` replaces both fetches with generators that deliberately hit
 the awkward cases — an empty display name, fields straddling every column
@@ -1571,6 +1626,56 @@ pointer result (`h19_line(row) + col`) is scaled as if it pointed at ints, so
 the text lands at twice the column. Through a variable it is a byte pointer
 again (see `scr_field()`).
 
+## ZX Spectrum implementation notes
+
+z88dk's `+zx` target with sccz80, a tape at 8000h, for a 48K Spectrum or any
+bigger one. fujinet-lib's zxspectrum target talks to the card's mailbox, which a
+call pages in over 2000h-2FFFh and pages out again. Nothing of the program ever
+runs from there.
+
+**The screen is the Spectrum's own:** a bitmap with one attribute byte per 8x8
+cell, so two colours a cell, and the whole layout is built on that. Text is the
+ROM's font. `font.c` copies it from 3D00h at start-up into RAM, and
+`blit.asm` draws from that copy, eight bytes and an attribute a cell. Only the
+48 BASIC ROM has the font there. A tape started from 128 BASIC has found it
+paged in on every model tried, but if it isn't, the copy pages it in through
+the ROM's `BANKM` and `BANK678` and puts them back. On a 48K, 7FFDh is never
+written: the card would take the write to mean a 128K. The copy draws ASCII's
+`^` and `` ` `` where the Spectrum draws `↑` and `£`. Bold is the font ORed with
+itself a pixel to the right. Pixel row 0 is blank in every glyph that reaches
+the screen, so the thin rules under the app bar and above the panel and hints
+are drawn there and take no row.
+
+**The look is Gmail on the web:**
+- a white page, the four-colour M (`tools/zx/mkart.py`, each stroke in its own
+  column of cells, so no cell needs three colours) and a double-height "Gmail";
+- unread mail in bold on BRIGHT white, read mail plain on normal white, which
+  is the Spectrum's light grey;
+- the selection in cyan;
+- an initial on a colour for each sender, as in Gmail's phone app;
+- the compose window under a black title bar;
+- Google's four colours in the loading bar.
+
+The border turns blue during each device call.
+
+**Memory:** code, data and BSS run from 8000h, and `budget.py` holds them under
+FE00h. The stack is under the UDGs at FF58h. The message body (`GM_BODY_AT`,
+224 rows of 32) and the font's copy sit in 6000h-7FFFh. That RAM is free once
+the loader has run: its `CLEAR 32767` stays in force, and nothing returns to
+BASIC. The tape leaves BSS out (`CRT_TRIM_BSS`), because the crt clears it as
+it starts. The console driver the crt links whatever the program does is
+pointed at a `RET`, which saves 1.6K.
+
+**Time:** the ROM's IM 1 interrupt stays on, counts `FRAMES` and wakes
+`plat_vsync()`'s `HALT`. While a library call has the card's window paged in,
+the card answers that interrupt and the counter stands still, which is what
+tick.c's resync is for. The keyboard is read straight from the ULA. A key
+counts once two scans a frame apart agree, because `CAPS SHIFT` and a digit
+pressed together can reach the scan a moment apart.
+
+**The send verdict** is the close's own reply, as on the NES: the card's
+FujiNet is the NDevice code, where a STATUS after any close answers 207.
+
 ## Limitations
 
 Inherited from the adapter and the original, not accidents of the port:
@@ -1587,9 +1692,9 @@ Inherited from the adapter and the original, not accidents of the port:
   wrapped display rows, so what it forwards is the message at this screen's
   width (32–78 columns), and a forward that would exceed the adapter's 16K
   draft cap is cut at a row boundary with `[forwarded message truncated]`.
-- **On the NES a refused send cannot say why.** The commit's verdict there is
-  the close's ACK or NAK and nothing more, so any refusal reads as `Draft
-  rejected`.
+- **On the NES and the ZX Spectrum a refused send cannot say why.** The
+  commit's verdict there is the close's ACK or NAK and nothing more, so any
+  refusal reads as `Draft rejected`.
 - **The Apple II reports sends optimistically.** The IWM bus layer discards
   the commit verdict the close latches, so a rejected or failed send still
   shows `Message sent` there. Open-side and write-side failures still report
@@ -1734,6 +1839,15 @@ src/h89/        Heathkit H89 (CP/M and HDOS) backend
   ovl.asm       HDOS: the overlay loader, banked_call
   tpa.asm       HDOS: the room for BSS checked before it is cleared
   mmap.inc      HDOS: z88dk's memory map, plus the overlays
+src/zxspectrum/ ZX Spectrum backend (the FujiNet card)
+  platform.h    geometry, attribute roles, styles, internal API
+  blit.asm      glyph runs in the ROM font, bold and rules; the console's RET
+  screen.c      fields, attributes, tall text and pictures
+  font.c        the ROM font's RAM copy, paging the 48 BASIC ROM in if need be
+  art.c, art.h  the Gmail M at two sizes (tools/zx/mkart.py writes them)
+  ui.c          every painter and the key hint rows
+  input.c       the ULA keyboard scan, Kempston, repeat and caps lock
+  plat.c        start-up, the card check, FRAMES, the border, back to CONFIG
 tests/          host-native tests, built once per screen shape
 tools/          headless capture and decode, per platform
 intv/           the IntyBASIC original, built on its own
@@ -1746,8 +1860,8 @@ glob steps over it and it reaches the compiler only as an `-I`.
 
 Built on [MekkoGX](https://github.com/FozzTexx/MekkoGX), a cross-platform build
 template for retro machines: that glob is what picks up `src/atari/`,
-`src/apple2enh/`, `src/coco/`, `src/adam/`, `src/msdos/` and `src/h89/`
-automatically (the last through `PLATFORM_COMBOS`, which maps `h89-cpm` and
+`src/apple2enh/`, `src/coco/`, `src/adam/`, `src/msdos/`, `src/zxspectrum/` and
+`src/h89/` automatically (the last through `PLATFORM_COMBOS`, which maps `h89-cpm` and
 `h89-hdos` to it), and
 `FUJINET_LIB` is what fetches and links
 fujinet-lib. `mekkogx/platforms/apple2enh.mk` is a copy of `apple2.mk` rather

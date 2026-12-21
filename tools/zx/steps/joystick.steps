@@ -1,0 +1,17 @@
+; a Kempston joystick: down the list, right a page, fire to read, fire back
+boot
+wait "Alice Kim" 60
+settle start 10
+key JDOWN
+key JDOWN
+settle down 5
+attr 5 1 68
+key JRIGHT
+wait "17-32/137" 30
+settle page 10
+key JFIRE
+wait "Hi there," 30
+settle reader 10
+key JFIRE
+wait "17-32/137" 30
+pass

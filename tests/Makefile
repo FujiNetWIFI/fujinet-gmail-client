@@ -76,11 +76,18 @@ CFLAGSNES += -DFRM_NBODY=32 -DFRM_VBODY=10 -DFRM_BODY_COLS=62
 CFLAGSH89 = -DBODY_COLS=76 -DBODY_ROWS=160 -DLINE_CAP=256 -DENT_SUBJ_LEN=128
 CFLAGSH89 += -DFRM_NBODY=42 -DFRM_VBODY=14 -DFRM_BODY_COLS=75
 
+# Keep in step with CFLAGS_EXTRA_ZXSPECTRUM. The Adam's 32 columns and
+# portable sixteen entries again, but a fourteen-line form window over the
+# same 48 lines, and 224 body rows. GM_BODY_AT stays out: on the host the
+# body is an ordinary array, which is all the shape needs.
+CFLAGSZX = -DBODY_COLS=32 -DBODY_ROWS=224 -DENT_SUBJ_LEN=48
+CFLAGSZX += -DFRM_NBODY=48 -DFRM_VBODY=14 -DFRM_BODY_COLS=32
+
 SRC = hosttest.c ../src/wrap.c ../src/sanitize.c ../src/body.c ../src/date.c \
       ../src/form.c ../src/tick.c
 
 all: hosttest hosttest80 hosttest32 hosttestadam hosttestdos hosttestdos40 \
-     hosttestnes hosttesth89
+     hosttestnes hosttesth89 hosttestzx
 	./hosttest
 	./hosttest80
 	./hosttest32
@@ -89,6 +96,7 @@ all: hosttest hosttest80 hosttest32 hosttestadam hosttestdos hosttestdos40 \
 	./hosttestdos40
 	./hosttestnes
 	./hosttesth89
+	./hosttestzx
 
 # Makefile is a prerequisite because the shapes are defined in it: editing
 # CFLAGS32 to match a backend and getting a stale binary that still asserts the
@@ -119,8 +127,11 @@ hosttestnes: $(DEPS)
 hosttesth89: $(DEPS)
 	$(CC) $(CFLAGS) $(CFLAGSH89) -o $@ $(SRC)
 
+hosttestzx: $(DEPS)
+	$(CC) $(CFLAGS) $(CFLAGSZX) -o $@ $(SRC)
+
 clean:
 	rm -f hosttest hosttest80 hosttest32 hosttestadam hosttestdos hosttestdos40 \
-	      hosttestnes hosttesth89
+	      hosttestnes hosttesth89 hosttestzx
 
 .PHONY: all clean

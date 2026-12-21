@@ -1,0 +1,27 @@
+; a message: line and page scrolling, the last page, back; read rows go grey
+boot
+wait "Alice Kim" 60
+key 6
+key 6
+settle sel 5
+key ENTER
+wait "Hi there," 30
+settle reader 10
+shot reader
+row 3 "1/" 5
+key 6
+settle line 5
+key 8
+settle page 5
+shot reader-page
+key 8 3
+settle end 10
+text
+shot reader-end
+key ENTER
+wait "1-16/137" 30
+settle back 10
+attr 3 1 78
+attr 6 1 38
+shot inbox-read
+pass

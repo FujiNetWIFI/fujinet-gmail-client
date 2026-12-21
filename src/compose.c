@@ -218,7 +218,12 @@ static void del_ch(void)
     if (cpos == 0)
         return;
 
-    s = form_field_ptr(cur_f) + cpos;
+    /* Two statements, not form_field_ptr(cur_f) + cpos: z88dk's sccz80
+       scales an offset added straight to a call's char * by two, and the
+       delete then lands past the end of the line (DELETE moved the cursor
+       and deleted nothing on the Adam, the H89 and the Spectrum). */
+    s = form_field_ptr(cur_f);
+    s += cpos;
     memmove(s - 1, s, (unsigned char) (strlen(s) + 1));
     cpos--;
 

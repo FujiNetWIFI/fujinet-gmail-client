@@ -1,0 +1,8 @@
+; Q resets the card into CONFIG
+boot
+wait "Alice Kim" 60
+settle start 10
+key Q
+gone 30
+wait "Host Slots" 30
+pass

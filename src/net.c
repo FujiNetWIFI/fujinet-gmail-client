@@ -325,6 +325,9 @@ unsigned char gm_fetch_index(unsigned long range)
     unsigned char i;
     unsigned int  left, have, want, j;
     int           got;
+#ifdef GM_PROGRESS_UI
+    unsigned char expect;
+#endif
 
     gm_count = 0;
 
@@ -364,6 +367,15 @@ unsigned char gm_fetch_index(unsigned long range)
 
     left = st_bw;               /* bytes the device says are readable now */
     have = 0;                   /* how many of them are sitting in stage[] */
+
+#ifdef GM_PROGRESS_UI
+    /* The bar's total: what the first status says is staged. Only the bar
+       reads it -- the loop below is bounded by IDX_MAX and the stream -- so
+       a bus that reports short (SmartPort, below) just raises it as the
+       records arrive. */
+    expect = (st_bw / REC_STRIDE > IDX_MAX)
+           ? IDX_MAX : (unsigned char) (st_bw / REC_STRIDE);
+#endif
 
     /*
      * IDX_MAX is the only bound on the page. The count used to be derived from
@@ -418,7 +430,9 @@ unsigned char gm_fetch_index(unsigned long range)
 
         parse_rec(i);
 #ifdef GM_PROGRESS_UI
-        ui_fetch_progress(i + 1, n);
+        if (expect < i + 1)
+            expect = i + 1;
+        ui_fetch_progress(i + 1, expect);
 #endif
 
         have -= REC_STRIDE;
@@ -672,12 +686,14 @@ unsigned char gm_send_end(void)
        send optimistically; README carries the caveat. */
     plat_net_end();
     return 1;
-#elif defined(__NES__)
+#elif defined(__NES__) || defined(__SPECTRUM__)
     /* The NES's FujiNet is the NDevice code, which forgets the channel at
        the close -- a STATUS after it answers 207, not connected, whatever
        happened. But that same close answers the commit itself, ACK for a
        sent message and NAK for a refused one, and the mailbox bus hands
-       that back as network_close()'s own result. It cannot say why. */
+       that back as network_close()'s own result. It cannot say why. The
+       ZX Spectrum card's FujiNet runs the same NDevice code, behind its
+       own mailbox. */
     plat_net_end();
     if (closed != FN_ERR_OK) {
         gm_ecode = GM_REJECTED;

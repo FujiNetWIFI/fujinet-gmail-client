@@ -1,0 +1,25 @@
+; FAIL=212: a send that fails shows the error, then the form with what was typed
+boot
+wait "Alice Kim" 60
+settle start 10
+key C
+wait "SYM+ENTER Send" 20
+settle form 5
+type "zed@example.com"
+key ENTER
+type "Subject"
+key ENTER
+type "Body"
+settle typed 5
+key SYM+ENTER
+wait "Gmail error" 20
+wait "Authorize Google in" 5
+wait "send code 212" 5
+settle error 5
+shot error
+key ENTER
+wait "SYM+ENTER Send" 20
+settle back 5
+rowis 2 "To   zed@example.com"
+rowis 5 "Body"
+pass

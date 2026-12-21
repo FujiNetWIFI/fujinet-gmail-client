@@ -1,0 +1,22 @@
+; how fast keys answer: the selection, the reader's line and page, and how
+; long the whole inbox takes to paint
+boot
+wait "Alice Kim" 60
+settle start 10
+keytime select 6
+settle select 5
+keytime select-up 7
+settle select-up 5
+key ENTER
+wait "Hi there," 30
+settle reader 10
+keytime line 6
+settle line 5
+keytime page 8
+settle page 5
+key ENTER
+wait "1-16/137" 30
+settle back 10
+keytime inbox-page 8
+settle inbox-page 10
+pass

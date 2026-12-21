@@ -1,0 +1,51 @@
+; pictures of every screen for a look review (canned data)
+boot
+wait "Alice Kim" 60
+settle start 10
+shot cp-inbox
+key 6
+key 6
+settle sel 5
+key ENTER
+wait "Hi there," 30
+settle reader 10
+shot cp-reader
+key ENTER
+wait "1-16/137" 30
+key 7
+settle back 10
+shot cp-inbox-read
+key ENTER
+wait "Hi there," 30
+settle reader2 10
+key R
+wait "Blank To/Subj" 20
+settle reply 5
+type "Thanks, see you there."
+settle typed 5
+shot cp-reply
+key CAPS+SPACE
+wait "Send? (Y/N)" 10
+settle ask 5
+shot cp-ask
+key Y
+wait "Message sent" 20
+settle sent 5
+shot cp-sent
+key ENTER
+wait "Hi there," 20
+settle reader3 10
+key ENTER
+wait "1-16/137" 30
+settle inbox 10
+key C
+wait "SYM+ENTER Send" 20
+type "zed@example.com"
+key ENTER
+type "Spectrum mail"
+key ENTER
+type "Typed on a ZX Spectrum."
+key CAPS+2
+settle compose 5
+shot cp-compose
+pass

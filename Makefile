@@ -20,6 +20,7 @@ PLATFORMS += h89-cpm
 PLATFORMS += h89-hdos
 PLATFORMS += msdos
 PLATFORMS += nes
+PLATFORMS += zxspectrum
 
 # You can run 'make <platform>' to build for a specific platform,
 # or 'make <platform>/<target>' for a platform-specific target.
@@ -550,6 +551,71 @@ $(foreach o,fetch browse compose,$(eval \
     private CFLAGS += --codeseg=code_ovl_$(o) --constseg=rodata_ovl_$(o)))
 endif
 
+# The ZX Spectrum (48K or more) with the FujiNet card runs a tape: a BASIC
+# loader and the program at 8000h, on the screen's 32x24 cells in the ROM's
+# own font. Everything here is spent against two pieces of RAM:
+#
+#   8000h-FE00h  code, data and BSS; the stack grows down from FF58h, under
+#                the UDGs, so it keeps 344 bytes (REGISTER_SP)
+#   6000h-7CFFh  gm_body, at GM_BODY_AT, and 7D00h-7FFFh the RAM copy of the
+#                ROM's font (src/zxspectrum/blit.asm): free once the loader
+#                has run, since its CLEAR 32767 stays in force and nothing
+#                returns to BASIC
+#
+# tools/zx/budget.py checks both after the link. BODY_ROWS x 33 is the
+# body's whole size, so 224 rows end at 7CE0h. Check the -DGM_FAKE_DATA
+# build too: it links the canned wire data as well.
+#
+# MSG_ROWS and the rest are the screen: a two-row app bar, a rule row and
+# two rows of key hints leave the inbox the portable sixteen entries and
+# the reader eighteen body rows; the form shows fourteen of its body lines.
+#
+# fujinet-lib's zxspectrum target is on its main branch and in no release
+# yet. `make zx-fnlib` copies FNLIB_ZX_REV of a fujinet-lib checkout into
+# _cache/, where defoogi can see it, and the platform pass builds it there
+# with the z88dk that links the program (zcc is only in the container):
+#
+#   make zx-fnlib
+#   defoogi make zxspectrum
+FNLIB_ZX ?= $(HOME)/Workspace/fujinet-lib
+FNLIB_ZX_REV ?= 8dd5d3c
+FNLIB_ZX_SRC = _cache/fujinet-lib-zx
+
+ifeq ($(PLATFORM),zxspectrum)
+  FUJINET_LIB := __UNDEFINED__
+  FNLIB_ZX_LIB = $(FNLIB_ZX_SRC)/r2r/zxspectrum/fujinet.zxspectrum.lib
+  EXTRA_INCLUDE += $(FNLIB_ZX_SRC)/include
+  LIBS += -L$(FNLIB_ZX_SRC)/r2r/zxspectrum -lfujinet.zxspectrum.lib
+  EXECUTABLE_EXTRA_DEPS += $(FNLIB_ZX_LIB)
+
+$(patsubst %.c,build/$(PRODUCT)/zxspectrum/%.o,$(wildcard src/*.c src/zxspectrum/*.c)): | $(FNLIB_ZX_LIB)
+
+$(FNLIB_ZX_LIB):
+	@[ -d $(FNLIB_ZX_SRC)/bus/zxspectrum ] || { echo "No $(FNLIB_ZX_SRC): run 'make zx-fnlib' on the host first" >&2; exit 1; }
+	MAKEFLAGS= $(MAKE) -C $(FNLIB_ZX_SRC) zxspectrum/r2r
+endif
+
+ZX_BODY_AT = 0x6000
+ZX_BODY_ROWS ?= 224
+CFLAGS_EXTRA_ZXSPECTRUM  = -DMSG_ROWS=18 -DBODY_COLS=32 -DBODY_ROWS=$(ZX_BODY_ROWS)
+CFLAGS_EXTRA_ZXSPECTRUM += -DGM_BODY_AT=$(ZX_BODY_AT) -DENT_SUBJ_LEN=48
+CFLAGS_EXTRA_ZXSPECTRUM += -DFRM_NBODY=48 -DFRM_VBODY=14 -DFRM_BODY_COLS=32
+CFLAGS_EXTRA_ZXSPECTRUM += -DGM_RXBUF=512 -DGM_PROGRESS_UI -O3
+
+# tools/zx-shot.sh appends -DGM_FAKE_DATA and friends through here.
+CFLAGS_EXTRA_ZXSPECTRUM += $(ZX_SHOT_FLAGS)
+
+# No stdio or files: the program draws and reads the keyboard itself, so
+# the console the crt links regardless is pointed at a RET (blit.asm). The
+# crt clears BSS as it starts, so the tape leaves it out (CRT_TRIM_BSS): 5K
+# less to load. -m leaves the map beside the tape for budget.py.
+LDFLAGS_EXTRA_ZXSPECTRUM  = -m -pragma-define:REGISTER_SP=0xFF58
+LDFLAGS_EXTRA_ZXSPECTRUM += -pragma-define:CRT_TRIM_BSS=1
+LDFLAGS_EXTRA_ZXSPECTRUM += -pragma-define:CRT_ENABLE_STDIO=0
+LDFLAGS_EXTRA_ZXSPECTRUM += -pragma-redirect:fputc_cons=no_console
+LDFLAGS_EXTRA_ZXSPECTRUM += -pragma-define:CLIB_FOPEN_MAX=0
+LDFLAGS_EXTRA_ZXSPECTRUM += -pragma-define:CLIB_OPEN_MAX=0
+
 # HIRESTXT_LIB can be
 # - a version number such as 0.5.0.2
 # - a directory which contains the built library
@@ -591,6 +657,18 @@ h89-cpm/executable-post::
 h89-hdos/executable-post::
 	python3 tools/h89/hdosovl.py r2r/h89-hdos/gmail --objs build/$(PRODUCT)/h89-hdos \
 	  --win $(H89_OVL_WIN) --size $(H89_OVL_SIZE) --top $(H89_HDOS_TOP)
+
+# The ZX Spectrum's fujinet-lib, copied where defoogi can see it (see above).
+.PHONY: zx-fnlib
+zx-fnlib:
+	rm -rf $(FNLIB_ZX_SRC)
+	mkdir -p $(FNLIB_ZX_SRC)
+	git -C $(FNLIB_ZX) archive $(FNLIB_ZX_REV) | tar -x -C $(FNLIB_ZX_SRC)
+	git -C $(FNLIB_ZX) rev-parse --short $(FNLIB_ZX_REV) > $(FNLIB_ZX_SRC)/VERSION
+
+# The ZX Spectrum's two budgets (see CFLAGS_EXTRA_ZXSPECTRUM).
+zxspectrum/executable-post::
+	python3 tools/zx/budget.py r2r/zxspectrum/gmail.map --body $(ZX_BODY_AT) --rows $(ZX_BODY_ROWS) --body-top 0x7D00
 
 # If you need to add extra platform-specific steps, do it below:
 #   coco/r2r:: coco/custom-step1

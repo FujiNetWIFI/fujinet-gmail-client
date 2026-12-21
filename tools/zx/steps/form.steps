@@ -1,0 +1,59 @@
+; compose: type an address with SYM+2, a subject, body lines; DELETE, caps
+; lock, the cursor keys; SYM+ENTER sends (canned: "Message sent"). Then a
+; reply and a forward from the reader, left with BREAK and N.
+boot
+wait "Alice Kim" 60
+settle start 10
+key C
+wait "SYM+ENTER Send" 20
+settle form 5
+type "zed@example.com"
+key ENTER
+type "Hello from the Spectrum"
+key ENTER
+type "First line of the body."
+key ENTER
+type "Second linX"
+key CAPS+0
+type "e"
+key CAPS+2
+type "caps"
+key CAPS+2
+key CAPS+7
+settle typed 5
+row 2 "zed@example.com" 5
+row 3 "Hello from the Spectrum" 5
+row 5 "First line of the body." 5
+rowis 6 "Second lineCAPS"
+rowis 2 "To   zed@example.com"
+row 23 "Caps" 5
+shot form-typed
+key SYM+ENTER
+wait "Message sent" 20
+settle sent 5
+shot sent
+key ENTER
+wait "1-16/137" 20
+settle back 10
+key ENTER
+wait "Hi there," 30
+settle reader 10
+key R
+wait "Blank To/Subj" 20
+settle reply 5
+row 19 "Blank To/Subj" 5
+shot form-reply
+key CAPS+SPACE
+wait "Send? (Y/N)||Hi there," 10
+key N
+wait "Hi there," 20
+settle reader2 10
+key F
+wait "SYM+ENTER Send" 20
+settle fwd 5
+shot form-forward
+key CAPS+SPACE
+sleep 1
+key N
+wait "Hi there," 20
+pass

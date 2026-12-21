@@ -18,7 +18,7 @@
 #ifdef GM_FAR_BODY
 /* A line's rows, wrapped here and then handed to the backend's store. */
 static char   stage[BODY_STAGE][BODY_STRIDE];
-#else
+#elif !defined(GM_BODY_AT)
 char          gm_body[BODY_ROWS][BODY_STRIDE];
 #endif
 unsigned int  gm_body_rows;
