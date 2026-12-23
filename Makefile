@@ -670,6 +670,35 @@ zx-fnlib:
 zxspectrum/executable-post::
 	python3 tools/zx/budget.py r2r/zxspectrum/gmail.map --body $(ZX_BODY_AT) --rows $(ZX_BODY_ROWS) --body-top 0x7D00
 
+# The Challenger 1P (OSI Superboard II) with the FujiNet card: a .65d disk,
+# r2r/osic1p/gmail.65d, made outside the platform passes by
+# tools/osi/build.mk with the host's cc65 -- two programs (24x24 and the
+# Series II's 48x12) with two overlays each, which the platform rules have
+# no shape for. The layouts' knobs and the overlays are explained there and
+# in src/osic1p/gmail.cfg.
+#
+# fujinet-lib's osic1p target is on the tschak909 fork's osic1p-dev branch
+# and in no release yet. `make osi-fnlib` copies FNLIB_OSI_REV of a
+# fujinet-lib checkout that has it into _cache/ and builds it there:
+#
+#   make osi-fnlib
+#   make osic1p
+FNLIB_OSI ?= $(HOME)/Workspace/fujinet-lib
+FNLIB_OSI_REV ?= 31ccfb9
+FNLIB_OSI_SRC = _cache/fujinet-lib-osic1p
+
+.PHONY: osi-fnlib osic1p
+osi-fnlib:
+	rm -rf $(FNLIB_OSI_SRC)
+	mkdir -p $(FNLIB_OSI_SRC)
+	git -C $(FNLIB_OSI) archive $(FNLIB_OSI_REV) | tar -x -C $(FNLIB_OSI_SRC)
+	git -C $(FNLIB_OSI) rev-parse --short $(FNLIB_OSI_REV) > $(FNLIB_OSI_SRC)/VERSION
+	MAKEFLAGS= $(MAKE) -C $(FNLIB_OSI_SRC) osic1p/r2r
+
+osic1p:
+	@[ -f $(FNLIB_OSI_SRC)/r2r/osic1p/fujinet.osic1p.lib ] || { echo "No $(FNLIB_OSI_SRC): run 'make osi-fnlib' first" >&2; exit 1; }
+	$(MAKE) -f tools/osi/build.mk FNLIB_OSI=$(CURDIR)/$(FNLIB_OSI_SRC)
+
 # If you need to add extra platform-specific steps, do it below:
 #   coco/r2r:: coco/custom-step1
 #   coco/r2r:: coco/custom-step2

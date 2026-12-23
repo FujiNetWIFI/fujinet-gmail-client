@@ -1,0 +1,42 @@
+; M2 reading (canned, 24 x 24): a message's lines and pages to its end and
+; back a page; the inbox's pages: . and , and off either end of a page with
+; D and U.
+wait "Inbox" 120
+sleep 1
+type \r
+wait "Line" 60
+sleep 1
+must "1/"
+type D
+sleep 0.5
+type D
+sleep 0.5
+type U
+sleep 0.5
+type "        "
+sleep 3
+must "9/12"
+type "        "
+sleep 3
+must "12/12"
+dump
+type ,
+sleep 1
+must "11/12"
+key ESC 0.2
+wait "Inbox" 60
+sleep 1
+type .
+wait "11-20/137" 60
+sleep 1
+type U
+wait "1-10/137" 60
+sleep 1
+dump
+type DDDDDDDDDDD
+wait "11-20/137" 60
+sleep 1
+dump
+type ,
+wait "1-10/137" 60
+pass

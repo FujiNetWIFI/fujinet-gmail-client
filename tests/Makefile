@@ -83,11 +83,20 @@ CFLAGSH89 += -DFRM_NBODY=42 -DFRM_VBODY=14 -DFRM_BODY_COLS=75
 CFLAGSZX = -DBODY_COLS=32 -DBODY_ROWS=224 -DENT_SUBJ_LEN=48
 CFLAGSZX += -DFRM_NBODY=48 -DFRM_VBODY=14 -DFRM_BODY_COLS=32
 
+# Keep in step with FLAGS_24 and FLAGS_48 in tools/osi/build.mk (the
+# Challenger 1P's two layouts, and its ENT_SUBJ_LEN). 24 columns is the
+# narrowest wrap of any shape, and its 24-column form the narrowest line;
+# both keep IDX_MAX at 10.
+CFLAGSC1P24 = -DBODY_COLS=24 -DBODY_ROWS=268 -DENT_SUBJ_LEN=64 -DIDX_MAX=10
+CFLAGSC1P24 += -DMSG_ROWS=18 -DFRM_NBODY=48 -DFRM_VBODY=18 -DFRM_BODY_COLS=24
+CFLAGSC1P48 = -DBODY_COLS=48 -DBODY_ROWS=137 -DENT_SUBJ_LEN=64 -DIDX_MAX=10
+CFLAGSC1P48 += -DMSG_ROWS=9 -DFRM_NBODY=32 -DFRM_VBODY=8 -DFRM_BODY_COLS=48
+
 SRC = hosttest.c ../src/wrap.c ../src/sanitize.c ../src/body.c ../src/date.c \
       ../src/form.c ../src/tick.c
 
 all: hosttest hosttest80 hosttest32 hosttestadam hosttestdos hosttestdos40 \
-     hosttestnes hosttesth89 hosttestzx
+     hosttestnes hosttesth89 hosttestzx hosttestc1p24 hosttestc1p48
 	./hosttest
 	./hosttest80
 	./hosttest32
@@ -97,6 +106,8 @@ all: hosttest hosttest80 hosttest32 hosttestadam hosttestdos hosttestdos40 \
 	./hosttestnes
 	./hosttesth89
 	./hosttestzx
+	./hosttestc1p24
+	./hosttestc1p48
 
 # Makefile is a prerequisite because the shapes are defined in it: editing
 # CFLAGS32 to match a backend and getting a stale binary that still asserts the
@@ -130,8 +141,14 @@ hosttesth89: $(DEPS)
 hosttestzx: $(DEPS)
 	$(CC) $(CFLAGS) $(CFLAGSZX) -o $@ $(SRC)
 
+hosttestc1p24: $(DEPS)
+	$(CC) $(CFLAGS) $(CFLAGSC1P24) -o $@ $(SRC)
+
+hosttestc1p48: $(DEPS)
+	$(CC) $(CFLAGS) $(CFLAGSC1P48) -o $@ $(SRC)
+
 clean:
 	rm -f hosttest hosttest80 hosttest32 hosttestadam hosttestdos hosttestdos40 \
-	      hosttestnes hosttesth89 hosttestzx
+	      hosttestnes hosttesth89 hosttestzx hosttestc1p24 hosttestc1p48
 
 .PHONY: all clean

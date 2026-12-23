@@ -1,0 +1,21 @@
+; M0 smoke: the canned inbox comes up, a message opens, back, the form opens
+wait "Inbox" 120
+sleep 1
+dump
+shot @/inbox.ppm
+type D
+sleep 1
+type \r
+wait "Line" 60
+sleep 1
+dump
+shot @/reader.ppm
+key ESC 0.2
+wait "Inbox" 60
+sleep 1
+type C
+wait "New message" 60
+sleep 1
+dump
+shot @/form.ppm
+pass

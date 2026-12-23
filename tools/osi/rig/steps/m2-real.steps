@@ -1,0 +1,8 @@
+; M2 the real transport with no Google grant and no network (the product
+; disk in the rig's namespace): the adapter says 212 at the open.
+wait "Gmail error" 180
+sleep 1
+dump
+shot @/real-error.ppm
+must "code 212"
+pass

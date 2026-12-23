@@ -1,0 +1,8 @@
+; M2 ESC in the inbox: back to CONFIG through the ROM's prompt (fw #2839:
+; a track-cache card boots CONFIG at the next D).
+wait "Inbox" 120
+sleep 1
+key ESC 0.2
+wait "D/C/W/M" 30
+dump
+pass

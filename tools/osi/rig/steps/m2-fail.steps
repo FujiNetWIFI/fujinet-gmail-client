@@ -1,0 +1,23 @@
+; M2 a send that fails (a GM_FAKE_SEND_FAIL=212 build): the error, then the
+; form again with what was typed.
+wait "Inbox" 120
+sleep 1
+type C
+wait "New message" 60
+sleep 2
+key "SHIFT LOCK"
+type amy@example.com\r
+type kept\r
+type still here
+hold CTRL
+key RETURN
+release CTRL
+wait "Authorize Google" 60
+sleep 1
+dump
+shot @/fail-error.ppm
+type X
+wait "still here" 30
+must "amy@example.com"
+dump
+pass

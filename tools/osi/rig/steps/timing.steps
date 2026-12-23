@@ -1,0 +1,51 @@
+; M0/M3 timing (a GM_TIMING build): each paint's ms, the overlays' loads,
+; a message's fetch and wrap, and the longest stretch without a look at
+; the keys (tm_gap: zeroed before each step). PEEK lines, little-endian.
+wait "Inbox" 120
+sleep 2
+peek @tm_inbox@ 2
+peek @tm_ovl@ 2
+poke @tm_gap@ 0
+poke @tm_gap+1@ 0
+type D
+sleep 1
+peek @tm_sel@ 2
+peek @tm_gap@ 2
+poke @tm_gap@ 0
+poke @tm_gap+1@ 0
+type \r
+wait "Reply" 60
+sleep 2
+peek @tm_body@ 2
+peek @tm_msg@ 2
+peek @tm_gap@ 2
+poke @tm_gap@ 0
+poke @tm_gap+1@ 0
+type D
+sleep 1
+peek @tm_msg@ 2
+type " "
+sleep 1
+peek @tm_msg@ 2
+peek @tm_gap@ 2
+key ESC 0.2
+wait "Inbox" 60
+sleep 2
+peek @tm_inbox@ 2
+type C
+wait "New message" 60
+sleep 2
+peek @tm_ovl@ 2
+poke @tm_gap@ 0
+poke @tm_gap+1@ 0
+type hello there
+sleep 2
+peek @tm_gap@ 2
+key ESC 0.2
+wait "Send?" 20
+type N
+wait "Inbox" 60
+sleep 2
+peek @tm_ovl@ 2
+peek @tm_inbox@ 2
+pass

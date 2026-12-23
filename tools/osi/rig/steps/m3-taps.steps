@@ -1,0 +1,36 @@
+; M3 taps (canned, GM_TIMING build): keys typed fast and while the program
+; is busy are all taken -- three moves (PEEK gm_sel: 03), a message opened
+; and scrolled two lines before it is up (its first row: "This is a"), the
+; form typed into the moment it shows; the clock goes on (a minute and
+; more on the inbox); the C stack's depth (PEEK $0D00-$0F7F: $A5 untouched).
+wait "Inbox" 120
+sleep 2
+type DDD
+sleep 1
+peek @gm_sel@ 1
+type \rDD
+wait "Line" 60
+sleep 2
+dump
+type ,
+key ESC 0.2
+wait "Inbox" 60
+sleep 1
+type C
+wait "New message" 60
+type hi
+sleep 3
+dump
+key ESC 0.2
+wait "Send?" 20
+type N
+wait "Inbox" 60
+sleep 70
+dump
+peek 0D00 128
+peek 0D80 128
+peek 0E00 128
+peek 0E80 128
+peek 0F00 128
+peek 0F80 96
+pass

@@ -9,8 +9,8 @@ Two implementations live here:
 - `intv/` — the original, in IntyBASIC for the Intellivision.
 - `src/` — the C port. `src/` is portable across MekkoGX platforms; each target
 supplies a backend under `src/<platform>/`. **Atari 8-bit**, **Apple //e
-  (enhanced)** and the **NES** (on the FujiNet NES cartridge) are done in
-  cc65, **Tandy Color Computer** in CMOC, **Coleco Adam**, the **Heathkit
+  (enhanced)**, the **NES** (on the FujiNet NES cartridge) and the **OSI
+  Challenger 1P** (with the FujiNet card) are done in cc65, **Tandy Color Computer** in CMOC, **Coleco Adam**, the **Heathkit
   H89** (CP/M and HDOS) and the **ZX Spectrum** (48K and up, with the FujiNet
   card) in z88dk, and **MS-DOS** in Open Watcom.
 
@@ -222,6 +222,21 @@ the device, and on the CoCo the DriveWire read masks interrupts so `TIMER`
 itself stops. The half-hour resync is what bounds that drift, and the answer it
 resyncs to is the FujiNet's rather than this program's.
 
+Twenty-four, the Challenger 1P's (and its Series II's 48x12, a row a message),
+where ten messages take two rows each, as Gmail's phone app lists them, and
+each sender has an initial on a tile of colour:
+
+```
+ ▙▟ Gmail          10:15       <- the M, in the ROM's graphics
+ ▌▐ Inbox       1-10/137
+ A Alice Kim      Aug 29       <- unread black, read grey (or ◆ / ▶)
+   Re: lunch tomorrow
+ B Bob Chen       Aug 29
+   Invoice #22 is attache
+ RET Read U/D Move <> Pg
+ C New R Refresh ESC Quit
+```
+
 There is no clock on the flat screens, which are exactly the screens that are up
 while a transfer is running: it would be showing a time that had stopped.
 
@@ -323,6 +338,20 @@ fire button opens. In the form, `SYMBOL SHIFT` types the symbols printed in red
 on the keys (`SYMBOL SHIFT`+`2` is `@`), `DELETE` erases, `CAPS SHIFT`+`2` is
 caps lock, `BREAK` leaves, and `SYMBOL SHIFT`+`ENTER` sends without the ask, as
 Ctrl+Enter does in Gmail. The arrows and `DELETE` repeat when held.
+
+The Challenger 1P has no arrow keys, and takes the letters its CONFIG takes:
+**`U`** and **`D`** (or `LINE FEED`) move and scroll, `<` `>` (or `,` `.`)
+page, and `SPACE` pages forward in the reader. `RETURN` opens, `ESC` backs out
+of the reader and quits from the inbox, back to CONFIG through the ROM's
+`D/C/W/M` (`Q` quits too). `C`, `R` and `F` work as everywhere else. In the
+form the moves are WordStar's: `CTRL`-`E` `X` `S` `D` up, down, left and
+right; `RETURN` goes to the next line, `RUB OUT` deletes, `ESC` leaves through
+the ask, and `CTRL`-`RETURN` sends without it. The keys are the machine's own:
+with `SHIFT LOCK` down (where it rests) letters come out in capitals, with it
+up in lower case, and `SHIFT` gives capitals. The second sign on a key — `!`
+on `1`, `@` on `0`, `+` on `;`, `_` on `O`, `[ \ ] ^` on `K` `L` `M` `N` —
+comes with the right `SHIFT` always, and with the left one when it isn't
+making a capital: as the ROM's own routine gives them. Held keys repeat.
 
 ---
 
@@ -437,6 +466,21 @@ defoogi make zxspectrum    # -> r2r/zxspectrum/gmail.tap
 `tools/zx/budget.py` checks the memory after the link (see the ZX Spectrum
 notes below).
 
+The Challenger 1P is built on the host, with cc65, by `tools/osi/build.mk`
+rather than the platform rules: two programs, each with two overlays, on one
+`.65d` disk. Its fujinet-lib target is on the tschak909 fork's `osic1p-dev`
+branch and in no release yet, so `make osi-fnlib` puts a `git archive` of
+`FNLIB_OSI_REV` from `FNLIB_OSI` (by default `~/Workspace/fujinet-lib`, which
+needs that branch fetched) into `_cache/` and builds it there:
+
+```sh
+make osi-fnlib
+make osic1p                # -> r2r/osic1p/gmail.65d
+```
+
+`tools/osi/ovlcheck.py` checks the overlays and the memory after each link
+(see the Challenger 1P notes below).
+
 `make apple2enh` needs `ac` and `acx` from
 [AppleCommander](https://github.com/AppleCommander/AppleCommander/releases/); it
 downloads and caches a ProDOS 2.4.3 image to build the disk from.
@@ -534,6 +578,15 @@ only 16K cartridges for now, so load the tape however the Spectrum loads tapes
 [FujiNet Go ZX Spectrum](https://github.com/FujiNetWIFI/fujinet-go-spectrum-desktop),
 mount `gmail.tap` in CONFIG's slot 1 and boot it: the desktop loads tapes from
 there itself.
+
+The Challenger 1P's far end is the FujiNet card. Put `gmail.65d` in a host
+slot, mount it in drive A from CONFIG and boot it (`ESC`): the boot track
+reads CONFIG's screen setting and loads the 24x24 or the 48x12 program, in
+colour if CONFIG asks for it and a 630 board is there. It needs an 8K C1P
+and RAM at 2000h-7FFFh: when the card's is off, the boot track asks (`R`)
+and turns it on. In
+[FujiNet Go OSI](https://github.com/FujiNetWIFI/fujinet-go-osi-desktop),
+import the disk to the SD and boot it from CONFIG the same way.
 
 Gmail needs a Google grant with the `gmail.readonly` and `gmail.send` scopes,
 authorized through the FujiNet Web UI — and it is per fujinet-pc instance, so
@@ -824,6 +877,29 @@ REAL=1 GRANT=~/path/to/fnconfig.ini tools/zx-shot.sh tools/zx/steps/live.steps
 the pictures are beside it. `GRANT` works as it does for the NES. A live run
 needs the BoIP port the desktop app uses, so it cannot run while the app (or
 another probe outside a namespace) is open.
+
+`tools/osi/rig/rig.sh` is the Challenger 1P's. It runs the disk in FujiNet Go
+OSI's headless runner (the emulated C1P, the card and the in-process FujiNet,
+in real time; `tools/osi/rig/mkprobe.py` builds it from the desktop app's
+`build-gnome` tree with steps to hold keys and read memory), boots it from
+CONFIG, and runs a script of steps from `tools/osi/rig/steps/`. `PREFS` is
+CONFIG's screen: 0 24x24, 1 48x12, 2 and 3 the same in colour. Canned runs go
+in `unshare -rn`, offline.
+
+```sh
+make -f tools/osi/build.mk XFLAGS=-DGM_FAKE_DATA NAME=fake FNLIB_OSI=$PWD/_cache/fujinet-lib-osic1p
+tools/osi/rig/rig.sh build/osirig/keys tools/osi/rig/steps/keys.steps
+PREFS=3 tools/osi/rig/rig.sh build/osirig/read tools/osi/rig/steps/m2-read.steps
+tools/osi/rig/matrix.sh        # every test, every layout: builds its disks
+tools/osi/rig/sheets.sh        # pictures of every screen, both looks
+```
+
+`OUT/stdout.txt` is the log, with PASS or FAIL last, and the pictures are
+beside it. A `-DGM_TIMING` build keeps each paint's milliseconds, the
+overlays' loads and the longest stretch without a key scan for
+`steps/timing.steps` to read; `-DGM_SHOW_FLAT` steps through the flat screens.
+`REAL=1 GRANT=~/path/to/fnconfig.ini` runs a product disk against Google with
+that FujiNet config's grant; it needs the BoIP port the desktop app uses.
 
 `-DGM_FAKE_DATA` replaces both fetches with generators that deliberately hit
 the awkward cases — an empty display name, fields straddling every column
@@ -1676,6 +1752,65 @@ pressed together can reach the scan a moment apart.
 **The send verdict** is the close's own reply, as on the NES: the card's
 FujiNet is the NDevice code, where a STATUS after any close answers 207.
 
+## Challenger 1P implementation notes
+
+cc65's `osic1p` target, for a C1P or Superboard II with the FujiNet card:
+8K on the 600 board and the card's 24K at 2000h-7FFFh, a 0.983 MHz 6502, and
+nothing that interrupts. fujinet-lib's osic1p target talks FujiBus to the card
+through its pipe at C200h.
+
+**Two programs, one disk.** The layout is a build each (`OSI_LAYOUT`): 24x24,
+the part of the 32x32 screen a TV shows, and 48x12 of the Series II's 64x16.
+The boot track (`tools/osi/boot.s`, the card's own boot track with a choice)
+asks the card for CONFIG's screen setting and loads one. Each lays out the
+portable knobs its own way: ten messages a page on both, 18 reader rows at 24
+columns and 9 at 48.
+
+**The screen is the C1P's own:** a character a cell from the character ROM,
+written straight into screen memory by `scr.s`, a few dozen cycles a cell,
+which swaps the ROM's `|` `}` `~` into place (cc65's osic1p target swaps them in
+string literals, so the program's own text has none). With a 630 board the
+cell has a colour nibble too: one hue, lit dots bright and the rest dim
+(inverted, the other way), so the only colour text on white is none at all.
+The look is Gmail's white page: unread black on white, read grey on white, the
+selection a light blue band, each sender's initial on a tile of colour, the
+compose window under a black title bar, the loading bar in Google's four
+colours. The M is `tools/osi/mklogo.py`'s: the real logo's five shapes, each
+cell the ROM glyph nearest its colour's dots. Without colour it is white on
+black, with `◆` for unread and `▶` for the selection.
+
+**Memory:** the program and its variables need more than the 31K between
+0200h and 8000h, so the inbox's and reader's painters with both fetches, the
+wrapping and the read marks are one overlay, and the compose form with its
+fields another (`src/osic1p/ovl.c`). Each is read off the disk into a window
+at the top of memory when it is wanted, by the 610's track reader from
+M.U.L.E.'s port (`track.s`): about 0.75 s for the list's, 0.5 s for the
+form's, the first time and each time they swap. The portable code calls
+`gm_fetch_index`, `hwm_*` and `compose_*` by those names, which are doors that
+read the overlay in first; the overlays' own are built under other names
+(`tools/osi/build.mk`), and `net.c`'s fetches go to the list's overlay through
+pragmas beside the H89's. `tools/osi/ovlcheck.py` fails the link on any call
+into an overlay from outside it. Most variables are below the program
+(`LOWBSS`), the C stack is moved to 0F00h (it has been seen 56 bytes deep),
+and the message's rows (`GM_BODY_AT`) fill what is left under the window: 268
+rows of 24, 137 of 48.
+
+**Time and keys:** the clock is the card's TICK, an 8-bit millisecond count
+folded into 16 bits wherever anything waits: the key waits, the pipe's byte
+wait (`portio.c`), the FujiBus call's sums (`fujibus.c`), the floppy reader.
+The keyboard is the program's own matrix scan (`kb.s`, `input.c`), every 8 ms
+from that same fold, so a key tapped while the FujiNet works is kept: cc65's
+`kbhit()` is the ROM's routine, which gives `RUB OUT` and `SHIFT`-`O` the same
+code. The FujiBus call is the program's own copy of the library's too: it
+waits for a reply `fn_default_timeout` seconds, as on the Atari and the H89,
+where the library's waits 15, sooner than an inbox's open can answer.
+
+**The send verdict** is the close's own reply, as on the NES and the ZX
+Spectrum: the card's FujiNet is the NDevice code.
+
+**Back to CONFIG:** `ESC` from the inbox sets the boot mode and jumps to the
+ROM's reset; the card boots CONFIG at its next `D` (firmware #2839).
+
 ## Limitations
 
 Inherited from the adapter and the original, not accidents of the port:
@@ -1690,9 +1825,10 @@ Inherited from the adapter and the original, not accidents of the port:
   a draft abandoned at the `Send?` ask is simply discarded.
 - **A forward re-flows the original.** The client only keeps the body as
   wrapped display rows, so what it forwards is the message at this screen's
-  width (32–78 columns), and a forward that would exceed the adapter's 16K
+  width (24–78 columns), and a forward that would exceed the adapter's 16K
   draft cap is cut at a row boundary with `[forwarded message truncated]`.
-- **On the NES and the ZX Spectrum a refused send cannot say why.** The
+- **On the NES, the ZX Spectrum and the Challenger 1P a refused send cannot
+  say why.** The
   commit's verdict there is the close's ACK or NAK and nothing more, so any
   refusal reads as `Draft rejected`.
 - **The Apple II reports sends optimistically.** The IWM bus layer discards
@@ -1716,7 +1852,8 @@ Inherited from the adapter and the original, not accidents of the port:
   same reason.
 - **Slow first paint.** A 16-entry listing is roughly nineteen sequential
   upstream HTTPS round trips inside a single open, and can take 30–60 seconds.
-  The CoCo asks for 11 at a time, because that is what its screen shows.
+  The CoCo asks for 11 at a time, and the Challenger 1P 10, because that is
+  what their screens show.
 - **No character set conversion.** Anything above plain ASCII becomes a single
   `?` per run; there is no RFC 2047 or UTF-8 decoding anywhere.
 - **HTML-only messages show raw markup** — the adapter falls back to
@@ -1848,6 +1985,25 @@ src/zxspectrum/ ZX Spectrum backend (the FujiNet card)
   ui.c          every painter and the key hint rows
   input.c       the ULA keyboard scan, Kempston, repeat and caps lock
   plat.c        start-up, the card check, FRAMES, the border, back to CONFIG
+src/osic1p/     OSI Challenger 1P backend (the FujiNet card)
+  osi.h         the machine: its memory map, the two layouts, the 630's colours
+  platform.h    the backend's internal API, glyphs, colour roles, overlays
+  gmail.cfg     the linker config: LOWBSS, the stack, the body, the window
+  plat.c        start-up, the card's settings, the TICK clock, back to CONFIG
+  stack.s       the C stack moved below the program
+  kb.s          the keyboard matrix, read whole and settled
+  input.c       keys, repeat, and the waits
+  scr.s         text into screen memory, and colour; screen.c sets it up
+  ui.c          the flat screens, the hints, the clock, the cursor, the doors
+  ui_list.c     the inbox and the reader (the list's overlay)
+  ui_form.c     the compose form's screen (the form's overlay)
+  ovl.c         the overlays: reading them in, the doors into them
+  track.s       the 610's floppy, a track at a time
+  portio.c      the card's pipe, with the clock and keys in its wait
+  fujibus.c     the FujiBus call, with a timeout in seconds
+  art.c         the Gmail M, two sizes (tools/osi/mklogo.py writes it)
+tools/osi/      the Challenger 1P's build (build.mk, boot.s, mkdisk.py,
+                ovlcheck.py, mklogo.py) and its rig (rig/)
 tests/          host-native tests, built once per screen shape
 tools/          headless capture and decode, per platform
 intv/           the IntyBASIC original, built on its own

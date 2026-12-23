@@ -31,10 +31,17 @@
 #ifdef FNLIB_VERSION_MAJOR
 #define GM_DEVICE_ERROR 0
 #define GM_PROBE_OPEN_ERROR 1
+#ifdef __OSIC1P__
+/* The Challenger 1P's FujiBus call is the program's own
+   (src/osic1p/fujibus.c), and waits this many seconds for a reply: the
+   lib's own gives up after 15, sooner than an inbox's open can answer. */
+extern unsigned char fn_default_timeout;
+#else
 /* fn_default_timeout is gone too. It only ever mattered on the Atari (SIO
    DTIMLO), which this client still builds against 4.11.2. */
 static unsigned char gm_timeout_unused;
 #define fn_default_timeout gm_timeout_unused
+#endif
 #else
 #define GM_DEVICE_ERROR fn_device_error
 #endif
@@ -257,10 +264,14 @@ static void fail(unsigned char code)
  * Under HDOS the index fetch is an overlay of its own, the body fetch rides
  * with the reader and the draft channel with the form (see the Makefile).
  * Only the code moves: the literals stay resident, which is what keeps
- * gm_stage pointing at one.
+ * gm_stage pointing at one. On the Challenger 1P (GM_OVL_LIST) both
+ * fetches ride with the inbox's and the reader's painters, and the draft
+ * channel stays resident (tools/osi/build.mk).
  */
 #ifdef GM_OVERLAYS
 #pragma codeseg code_ovl_fetch
+#elif defined(GM_OVL_LIST)
+#pragma code-name ("OVERLAY1")
 #endif
 
 static void build_index_url(unsigned long range)
@@ -452,6 +463,8 @@ unsigned char gm_fetch_index(unsigned long range)
 
 #ifdef GM_OVERLAYS
 #pragma codeseg code_compiler
+#elif defined(GM_OVL_LIST)
+#pragma code-name ("CODE")
 #endif
 
 /* ------------------------------------------------------------------ */
@@ -466,6 +479,8 @@ static void build_body_url(const char *msgnum)
 
 #ifdef GM_OVERLAYS
 #pragma codeseg code_ovl_browse
+#elif defined(GM_OVL_LIST)
+#pragma code-name ("OVERLAY1")
 #endif
 
 unsigned char gm_fetch_body(const char *msgnum)
@@ -534,6 +549,8 @@ unsigned char gm_fetch_body(const char *msgnum)
 
 #ifdef GM_OVERLAYS
 #pragma codeseg code_ovl_compose
+#elif defined(GM_OVL_LIST)
+#pragma code-name ("CODE")
 #endif
 
 /* ------------------------------------------------------------------ */
@@ -686,14 +703,14 @@ unsigned char gm_send_end(void)
        send optimistically; README carries the caveat. */
     plat_net_end();
     return 1;
-#elif defined(__NES__) || defined(__SPECTRUM__)
+#elif defined(__NES__) || defined(__SPECTRUM__) || defined(__OSIC1P__)
     /* The NES's FujiNet is the NDevice code, which forgets the channel at
        the close -- a STATUS after it answers 207, not connected, whatever
        happened. But that same close answers the commit itself, ACK for a
        sent message and NAK for a refused one, and the mailbox bus hands
        that back as network_close()'s own result. It cannot say why. The
        ZX Spectrum card's FujiNet runs the same NDevice code, behind its
-       own mailbox. */
+       own mailbox, and the Challenger 1P card's behind its pipe. */
     plat_net_end();
     if (closed != FN_ERR_OK) {
         gm_ecode = GM_REJECTED;
@@ -752,6 +769,8 @@ unsigned char gm_send_end(void)
 
 #ifdef GM_OVERLAYS
 #pragma codeseg code_compiler
+#elif defined(GM_OVL_LIST)
+#pragma code-name ("CODE")
 #endif
 
 /* ------------------------------------------------------------------ */
@@ -815,6 +834,8 @@ static const char *const fake_subj[8] = {
 
 #ifdef GM_OVERLAYS
 #pragma codeseg code_ovl_fetch
+#elif defined(GM_OVL_LIST)
+#pragma code-name ("OVERLAY1")
 #endif
 
 static unsigned char fake_index(unsigned long range)
@@ -915,6 +936,8 @@ static const unsigned char eol_cr[1]      = { 0x0D };
 
 #ifdef GM_OVERLAYS
 #pragma codeseg code_ovl_browse
+#elif defined(GM_OVL_LIST)
+#pragma code-name ("OVERLAY1")
 #endif
 
 static unsigned char fake_body(void)
@@ -963,6 +986,8 @@ static unsigned char fake_body(void)
 
 #ifdef GM_OVERLAYS
 #pragma codeseg code_compiler
+#elif defined(GM_OVL_LIST)
+#pragma code-name ("CODE")
 #endif
 
 #endif /* GM_FAKE_DATA */

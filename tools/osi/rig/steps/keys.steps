@@ -1,0 +1,50 @@
+; M0 keys: the form takes what the C1P's keys type. SHIFT LOCK down (where
+; it rests): capitals, and the second signs (right SHIFT, or left SHIFT on
+; K-O); RUB OUT deletes; SHIFT LOCK up: lower case, SHIFT for capitals;
+; CTRL-E/X/S/D move; RETURN goes to the next line.
+wait "Inbox" 120
+sleep 1
+type C
+wait "New message" 60
+sleep 2
+type a.b_c-d@e+f!1
+sleep 1
+key "RUB OUT"
+sleep 1
+must "A.B_C-D@E+F!"
+key "SHIFT LOCK"
+sleep 1
+type \r
+sleep 1
+type hello World
+sleep 1
+must "hello World"
+type \r
+sleep 1
+type abc
+sleep 1
+hold CTRL
+key S
+key S
+release CTRL
+sleep 1
+type X
+sleep 1
+must "aXbc"
+hold CTRL
+key E
+release CTRL
+sleep 1
+type Q
+sleep 1
+must "hello WorldQ"
+hold CTRL
+key X
+release CTRL
+sleep 1
+type Z
+sleep 1
+must "aXbcZ"
+dump
+shot @/keys.ppm
+pass

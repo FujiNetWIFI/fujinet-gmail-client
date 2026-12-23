@@ -1,0 +1,56 @@
+; Every screen of the canned mail, for the look (Checkpoint 1): the inbox,
+; a message (the third: it and those older are then read), the inbox with
+; read and unread, the next page, a reply, the ask, a new message.
+wait "Inbox" 120
+sleep 1
+shot @/s1-inbox.ppm
+type D
+sleep 0.5
+type D
+sleep 0.5
+type \r
+wait "Line" 60
+sleep 1
+shot @/s2-reader.ppm
+type " "
+sleep 1
+shot @/s3-reader-page2.ppm
+key ESC 0.2
+wait "Inbox" 60
+sleep 2
+shot @/s4-inbox-read.ppm
+type .
+wait "11-" 60
+sleep 2
+shot @/s5-inbox-page2.ppm
+type ,
+wait "1-10" 60
+sleep 1
+type \r
+wait "Line" 60
+sleep 1
+type R
+wait "Blank To" 60
+sleep 2
+key "SHIFT LOCK"
+type Thanks, see you there at noon. I will bring the notes.
+sleep 2
+shot @/s6-reply.ppm
+key ESC 0.2
+wait "Send?" 20
+sleep 1
+shot @/s7-ask.ppm
+type N
+wait "Line" 60
+key ESC 0.2
+wait "Inbox" 60
+sleep 1
+type C
+wait "New message" 60
+sleep 2
+type zed@example.com\r
+type Lunch\r
+type Typed on a Challenger 1P.
+sleep 2
+shot @/s8-compose.ppm
+pass

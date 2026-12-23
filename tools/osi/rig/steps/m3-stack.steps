@@ -1,0 +1,15 @@
+; M3 the C stack's depth on the real transport (a GM_TIMING build without
+; GM_FAKE_DATA, offline: the open answers 212): PEEK $0D00-$0FDF, $A5 where
+; the stack never reached.
+wait "Gmail error" 180
+sleep 1
+type X
+wait "Gmail error" 180
+sleep 1
+peek 0D00 128
+peek 0D80 128
+peek 0E00 128
+peek 0E80 128
+peek 0F00 128
+peek 0F80 96
+pass

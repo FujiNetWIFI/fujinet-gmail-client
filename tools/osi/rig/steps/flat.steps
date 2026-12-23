@@ -1,0 +1,34 @@
+; The flat screens (a GM_SHOW_FLAT build): splash, opening + authorizing,
+; the progress bar, fetching, no FujiNet, an error, sending, sent.
+wait "Waiting for FujiNet" 120
+sleep 1
+shot @/f1-splash.ppm
+type X
+wait "Authorizing" 20
+sleep 1
+shot @/f2-auth.ppm
+type X
+wait "Loading 4 of 10" 20
+sleep 1
+shot @/f3-progress.ppm
+type X
+wait "Fetching" 20
+sleep 1
+shot @/f4-fetching.ppm
+type X
+wait "not found" 20
+sleep 1
+shot @/f5-notfound.ppm
+type X
+wait "Authorize Google" 20
+sleep 1
+shot @/f6-error.ppm
+type X
+wait "Sending" 20
+sleep 1
+shot @/f7-sending.ppm
+type X
+wait "Message sent" 20
+sleep 1
+shot @/f8-sent.ppm
+pass
